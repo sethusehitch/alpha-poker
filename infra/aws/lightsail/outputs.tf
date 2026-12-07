@@ -1,13 +1,13 @@
 output "instance_name" {
-  value = aws_lightsail_instance.app.name
+  value = try(aws_lightsail_instance.app[0].name, null)
 }
 
 output "public_ip" {
-  value = aws_lightsail_static_ip.app.ip_address
+  value = try(aws_lightsail_static_ip.app[0].ip_address, null)
 }
 
 output "temporary_hostname" {
-  value = "alpha-poker.${aws_lightsail_static_ip.app.ip_address}.sslip.io"
+  value = var.retire_instance ? null : "alpha-poker.${aws_lightsail_static_ip.app[0].ip_address}.sslip.io"
 }
 
 output "primary_hostname" {
@@ -19,9 +19,9 @@ output "www_hostname" {
 }
 
 output "site_url" {
-  value = "https://${var.domain_name}"
+  value = var.retire_instance ? null : "https://${var.domain_name}"
 }
 
 output "ssh_user" {
-  value = aws_lightsail_instance.app.username
+  value = try(aws_lightsail_instance.app[0].username, null)
 }

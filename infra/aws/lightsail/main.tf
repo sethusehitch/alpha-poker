@@ -1,4 +1,5 @@
 resource "aws_lightsail_instance" "app" {
+  count             = var.retire_instance ? 0 : 1
   name              = var.instance_name
   availability_zone = var.availability_zone
   blueprint_id      = var.blueprint_id
@@ -20,23 +21,26 @@ resource "aws_lightsail_instance" "app" {
 }
 
 resource "aws_lightsail_static_ip" "app" {
-  name = "${var.instance_name}-ip"
+  count = var.retire_instance ? 0 : 1
+  name  = "${var.instance_name}-ip"
 }
 
 resource "aws_lightsail_static_ip_attachment" "app" {
-  instance_name  = aws_lightsail_instance.app.name
-  static_ip_name = aws_lightsail_static_ip.app.name
+  count          = var.retire_instance ? 0 : 1
+  instance_name  = aws_lightsail_instance.app[0].name
+  static_ip_name = aws_lightsail_static_ip.app[0].name
 
   lifecycle {
-    replace_triggered_by = [aws_lightsail_instance.app.id]
+    replace_triggered_by = [aws_lightsail_instance.app[0].id]
   }
 }
 
 resource "aws_lightsail_instance_public_ports" "app" {
-  instance_name = aws_lightsail_instance.app.name
+  count         = var.retire_instance ? 0 : 1
+  instance_name = aws_lightsail_instance.app[0].name
 
   lifecycle {
-    replace_triggered_by = [aws_lightsail_instance.app.id]
+    replace_triggered_by = [aws_lightsail_instance.app[0].id]
   }
 
   port_info {
@@ -68,14 +72,16 @@ data "aws_route53_zone" "primary" {
 }
 
 resource "aws_route53_record" "app" {
+  count   = var.retire_instance ? 0 : 1
   zone_id = data.aws_route53_zone.primary.zone_id
   name    = var.domain_name
   type    = "A"
   ttl     = 300
-  records = [aws_lightsail_static_ip.app.ip_address]
+  records = [aws_lightsail_static_ip.app[0].ip_address]
 }
 
 resource "aws_route53_record" "www" {
+  count   = var.retire_instance ? 0 : 1
   zone_id = data.aws_route53_zone.primary.zone_id
   name    = "www.${var.domain_name}"
   type    = "CNAME"
